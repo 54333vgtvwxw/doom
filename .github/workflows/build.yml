@@ -13,6 +13,8 @@ jobs:
           path: engine
           submodules: recursive
       - run: python3 "$RUNNER_TEMP/menu/patch.py" engine
+      - name: Remove author's Java path
+        run: sed -i '/org.gradle.java.home/d' engine/gradle.properties
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
