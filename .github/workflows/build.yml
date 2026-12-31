@@ -5,30 +5,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o hellport.zip -d project
-      - name: Download engine sources
-        working-directory: project/app
-        run: |
-          git clone --depth 1 -b release-2.30.9 https://github.com/libsdl-org/SDL jni/SDL
-          git clone --depth 1 -b release-2.2.0 https://github.com/libsdl-org/SDL_net jni/SDL_net
-          git clone --depth 1 -b release-2.8.0 https://github.com/libsdl-org/SDL_mixer jni/SDL_mixer
-          git clone --depth 1 -b chocolate-doom-3.1.0 https://github.com/chocolate-doom/chocolate-doom jni/choc
-          cp -r jni/SDL/android-project/app/src/main/java/org src/main/java/
-          find jni -name gradle-wrapper.jar -delete
+      - run: unzip -o hellport.zip -d "$RUNNER_TEMP/menu"
+      - uses: actions/checkout@v4
+        with:
+          repository: manuelsiuro/GZDoom-Android-2026
+          ref: d207c89484b8b8a1a801073c82a5121d1a42a6b5
+          path: engine
+          submodules: recursive
+      - run: python3 "$RUNNER_TEMP/menu/patch.py" engine
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-      - run: gradle assembleDebug assembleRelease
-        working-directory: project
+          java-version: 21
+      - name: Install NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" > /dev/null || true
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Build engine
+        working-directory: engine
+        run: |
+          script=$(find . -name build_native.sh | head -n 1)
+          bash "$script"
+      - name: Build APK
+        working-directory: engine
+        run: bash ./gradlew :doom:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: hellport-my-test
-          path: project/app/build/outputs/apk/debug/app-debug.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hellport-friends
-          path: project/app/build/outputs/apk/release/app-release.apk
+          name: hellport-apk
+          path: engine/doom/build/outputs/apk/debug/*.apk
