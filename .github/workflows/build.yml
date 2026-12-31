@@ -31,3 +31,4 @@ jobs:
         with:
           name: hellport-friends
           path: project/app/build/outputs/apk/release/app-release.apk
+ 
