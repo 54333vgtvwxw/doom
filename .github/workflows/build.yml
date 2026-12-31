@@ -6,6 +6,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o hellport.zip -d project
+      - run: sudo apt-get update && sudo apt-get install -y autoconf automake libtool pkg-config
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.50
+      - name: Build Doom engine
+        run: |
+          git clone --depth 1 https://github.com/cloudflare/doom-wasm engine
+          cd engine
+          ./scripts/build.sh
+          cp src/websockets-doom.js ../project/app/src/main/assets/engine.js
+          cp src/websockets-doom.wasm* ../project/app/src/main/assets/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -13,9 +24,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - run: gradle assembleDebug
+      - run: gradle assembleDebug assembleRelease
         working-directory: project
       - uses: actions/upload-artifact@v4
         with:
-          name: hellport-apk
+          name: hellport-my-test
           path: project/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hellport-friends
+          path: project/app/build/outputs/apk/release/app-release.apk
+
