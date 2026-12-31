@@ -6,17 +6,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o hellport.zip -d project
-      - run: sudo apt-get update && sudo apt-get install -y autoconf automake libtool pkg-config
-      - uses: mymindstorm/setup-emsdk@v14
-        with:
-          version: 3.1.50
-      - name: Build Doom engine
+      - name: Download engine sources
+        working-directory: project/app
         run: |
-          git clone --depth 1 https://github.com/cloudflare/doom-wasm engine
-          cd engine
-          ./scripts/build.sh
-          cp src/websockets-doom.js ../project/app/src/main/assets/engine.js
-          cp src/websockets-doom.wasm* ../project/app/src/main/assets/
+          git clone --depth 1 -b release-2.30.9 https://github.com/libsdl-org/SDL jni/SDL
+          git clone --depth 1 -b release-2.2.0 https://github.com/libsdl-org/SDL_net jni/SDL_net
+          git clone --depth 1 -b release-2.8.0 https://github.com/libsdl-org/SDL_mixer jni/SDL_mixer
+          git clone --depth 1 -b chocolate-doom-3.1.0 https://github.com/chocolate-doom/chocolate-doom jni/choc
+          cp -r jni/SDL/android-project/app/src/main/java/org src/main/java/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,4 +31,3 @@ jobs:
         with:
           name: hellport-friends
           path: project/app/build/outputs/apk/release/app-release.apk
-
