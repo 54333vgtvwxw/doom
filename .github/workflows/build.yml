@@ -1,5 +1,7 @@
 name: build-apk
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,9 +43,10 @@ jobs:
         run: bash ./gradlew :doom:assembleDebug
       - name: Sign
         run: |
+          cp engine/doom/build/outputs/apk/debug/*.apk hellport.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/menu/hell.keystore" --ks-pass pass:android engine/doom/build/outputs/apk/debug/*.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hellport-apk
-          path: engine/doom/build/outputs/apk/debug/*.apk
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/menu/hell.keystore" --ks-pass pass:android hellport.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}-${{ github.run_attempt }}" hellport.apk --title "Hell Port ${{ github.run_number }}" --notes "Тестовая сборка" --repo "$GITHUB_REPOSITORY"
